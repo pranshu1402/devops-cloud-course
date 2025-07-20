@@ -1,0 +1,104 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ecommerce-config
+  namespace: ecommerce-store
+data:
+  NODE_ENV: "production"
+  MONGODB_URI: "mongodb://mongodb-service:27017/ecommerce"
+  JWT_SECRET: "e44cc139a99b09a126889841efcf7c2d"
+  PORT: "3000"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: user-service-config
+  namespace: ecommerce-store
+data:
+  PORT: "3001"
+  MONGODB_URI: "mongodb://mongodb-service:27017/ecommerce-users"
+  JWT_SECRET: "e44cc139a99b09a126889841efcf7c2d"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: product-service-config
+  namespace: ecommerce-store
+data:
+  PORT: "3002"
+  MONGODB_URI: "mongodb://mongodb-service:27017/ecommerce-products"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cart-service-config
+  namespace: ecommerce-store
+data:
+  PORT: "3003"
+  MONGODB_URI: "mongodb://mongodb-service:27017/ecommerce-carts"
+  PRODUCT_SERVICE_URL: "http://product-service:3002"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: order-service-config
+  namespace: ecommerce-store
+data:
+  PORT: "3004"
+  MONGODB_URI: "mongodb://mongodb-service:27017/ecommerce-orders"
+  CART_SERVICE_URL: "http://cart-service:3003"
+  PRODUCT_SERVICE_URL: "http://product-service:3002"
+  USER_SERVICE_URL: "http://user-service:3001"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nginx-config
+  namespace: ecommerce-store
+data:
+  nginx.conf: |
+    events {
+      worker_connections 1024;
+    }
+    http {
+      upstream user-service {
+        server user-service:3000;
+      }
+      upstream product-service {
+        server product-service:3000;
+      }
+      upstream cart-service {
+        server cart-service:3000;
+      }
+      upstream order-service {
+        server order-service:3000;
+      }
+      
+      server {
+        listen 80;
+        
+        location /api/users {
+          proxy_pass http://user-service;
+          proxy_set_header Host $host;
+          proxy_set_header X-Real-IP $remote_addr;
+        }
+        
+        location /api/products {
+          proxy_pass http://product-service;
+          proxy_set_header Host $host;
+          proxy_set_header X-Real-IP $remote_addr;
+        }
+        
+        location /api/cart {
+          proxy_pass http://cart-service;
+          proxy_set_header Host $host;
+          proxy_set_header X-Real-IP $remote_addr;
+        }
+        
+        location /api/orders {
+          proxy_pass http://order-service;
+          proxy_set_header Host $host;
+          proxy_set_header X-Real-IP $remote_addr;
+        }
+      }
+    }
